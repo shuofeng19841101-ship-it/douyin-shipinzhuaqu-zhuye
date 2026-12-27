@@ -1,30 +1,60 @@
-# douyin-shipinzhuaqu
+# douyin-shipinzhuaqu-zhuye
 
-抖音视频抓取与声画拆解全流程 Skill：下载抖音公开作品原视频，提取并校对语音逐字稿，拆解动画分镜与语音风格，整理为规范 Word，并按目标文件夹（如桌面「秋芝2046」）内已有子文件夹自动归集视频与文档。
+抖音主页作品抓取与声画拆解全流程 Skill（WorkBuddy 版）：从主播主页分享链接或作品清单出发，建立并持续刷新带拆解状态标注的作品清单；按用户选择下载真实 `.mp4` 原视频，拆解逐字稿、动画分镜与语音风格并生成 Word，自动归集到「主播名/视频」「主播名/逐字稿」子文件夹，文件名带「-由XXX生成」智能体后缀。内含 `douyin-open-cli` 检测、安装与导入步骤（已有则自动跳过）。
 
 ## 主要能力
 
-- **douyin-open-cli 引导**：检测/按需安装/导入 `douyin-open-cli` 及配套 Skill（已有二进制自动跳过安装），支持扫码登录引导（`auth login --begin` / `--complete`）。
-- **公开作品下载**：支持分享口令/短链解析，多候选 CDN 探测、HTTP Range 分片断点续传与 ffmpeg 解码校验（查他人作品无需 CLI 登录态；`douyin-open-cli video text` 仅适用于本人作品）。
-- **逐字稿提取与校对**：MediaKit `asr-subtitles` 语音转写 + 本地 OpenCV 硬字幕裁剪条核对，按精确 `start_time` 修正、字符守恒校验并插入无口播说明。
-- **分镜与语音风格拆解**：总览抽帧 + 三联分镜图（先出图核对再写定稿描述）；多模态听音（音色/BGM/音效）+ 语速停顿统计 + EBU R128 响度实测。
-- **Word 与自动归集**：封面、动态 TOC、页码规范、表格跨页表头、分镜防撕裂、悬挂缩进逐字稿；自动探测目标根目录下的视频/逐字稿子目录并贴合已有命名规范，默认防覆盖。
+- **douyin-open-cli 自动就绪**：`scripts/setup_cli.py` 检测已有 CLI/技能则 `SKIP`；缺失时运行官方安装器并导入到当前宿主技能目录，再检查授权状态。
+- **作品清单与状态标注**：从抖音 App、内置浏览器 DOM 采集或第三方工具导出作品清单，自动扫描 `视频/`、`逐字稿/` 得出「已拆解 / 未拆解 / 图文(跳过)」，生成 CSV 清单与未拆解链接 TXT；每个任务后均自动刷新。
+- **真实视频下载**：分享短链 / 数字 ID 解析播放源，500 KB 分片 + 16 线程断点续传，ffmpeg 完整解码校验，直接落地为可播放 `.mp4`。
+- **逐字稿 / 动画分镜 / 语音风格**：SenseVoice 转写 + 原片内嵌字幕 OCR 去重校对、三帧一组分镜图与描述、语速/音量/基频/停顿量化。
+- **Word 与自动归集**：导读页、动画分镜、语音风格、带时间戳逐字稿，按目标目录已有子文件夹自动归集；智能体后缀由 `--agent` 自动传入（`-workbuddy生成`、`-豆包生成`、`-codex生成` 等），匹配已有文件时忽略大小写以防重复下载。
+
+## 目录结构
+
+```
+桌面/<主播名>/
+├── <主播名>_作品清单-<后缀>.csv
+├── <主播名>_未拆解作品链接-<后缀>.txt
+├── 视频/
+│   └── <主播名>_<短标题>-<后缀>.mp4
+└── 逐字稿/
+    └── <主播名>_<短标题>_逐字稿与声画拆解-<后缀>.docx
+```
 
 ## 安装方法
 
-将整个仓库目录（含 `SKILL.md`）复制到所用 Agent 的用户技能目录，目录名保持 `douyin-shipinzhuaqu`：
+将本仓库（含 `SKILL.md`）复制到所用 Agent 的用户技能目录，**目录名保持 `douyin-shipinzhuaqu-zhuye`**：
 
-- 豆包办公（Windows）：`<workspace>/.user_skills/douyin-shipinzhuaqu`
-- 通用 Agent：`~/.agents/skills/douyin-shipinzhuaqu`
+- WorkBuddy：`~/.workbuddy/skills/douyin-shipinzhuaqu-zhuye`
+- 其他 Agent：`<agents_skills_dir>/douyin-shipinzhuaqu-zhuye`
 
-安装后脚本依赖会自动按需使用；也可手动准备：
+首次运行准备 Python 依赖与 SenseVoice 模型：
 
 ```bash
-python -m pip install requests pillow python-docx opencv-python-headless imageio-ffmpeg
+python -m pip install sherpa-onnx python-docx imageio-ffmpeg rapidocr-onnxruntime numpy pillow
 ```
 
-可选工具：`ffmpeg`（自动查找 PATH 与 `imageio-ffmpeg`）、`douyin-open-cli`（Skill 内置自动检测与安装）、`mediakit-cli`（调用 MediaKit 时需先加载对应 `byted-mediakit-*` Skill 规则）。
+模型需 `model.int8.onnx` + `tokens.txt`（约 233 MB），通过 `--model-dir` 或环境变量 `SENSEVOICE_MODEL_DIR` 指定；详见 [references/cli_setup.md](references/cli_setup.md)。
+
+## 快速使用
+
+```bash
+# 0. 环境（已装自动跳过）
+python <skill_dir>/scripts/setup_cli.py --agent workbuddy
+
+# 1. 由主页采集结果生成清单
+python <skill_dir>/scripts/catalog.py --folder "<桌面/主播名>" --agent workbuddy --source-json "<catalog.json路径>"
+
+# 2. 单条作品全流程（下载 + 拆解 + Word + 刷新清单）
+python <skill_dir>/scripts/run_one.py --id <作品ID或分享链接> --folder "<桌面/主播名>" --agent workbuddy
+
+# 3. 仅刷新清单
+python <skill_dir>/scripts/catalog.py --folder "<桌面/主播名>" --agent workbuddy
+```
 
 ## 触发示例
 
-> 用 douyin-shipinzhuaqu 把这个抖音视频下载下来，逐字稿、动画分镜、语音风格都拆解出来，整理成 Word 放到桌面的「秋芝2046」里，视频和逐字稿按文件夹自动归集。
+> 从抖音主播主页分享链接建立作品清单，标注拆解状态，我要下载其中第 1 条，逐字稿、动画分镜、语音风格都拆解出来，整理成 Word 放到桌面的「秋芝2046」里，视频和逐字稿按子文件夹自动归集，后缀加 `-workbuddy生成`，完成后刷新清单。
+
+完整流程与参考文档见 [SKILL.md](SKILL.md)、[references/catalog_from_app.md](references/catalog_from_app.md)、[references/naming_and_layout.md](references/naming_and_layout.md)、[references/cli_setup.md](references/cli_setup.md)。
