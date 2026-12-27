@@ -5,6 +5,32 @@ from pathlib import Path
 
 WATERMARK = re.compile(r'(?:抖[音普管警营科料培]?号|[4科件O晋]营号|科[音商]号|料音号|音号)[:：]?[A-Za-z0-9]{0,4}')
 BAD_CHARS = re.compile(r'[\\/:*?"<>|\r\n\t]')
+# 字节系自定义 URL scheme：macOS 未注册处理器会弹「未设定用来打开 URL 的应用程序」
+CUSTOM_SCHEME = re.compile(r'(?i)\b(?:bytedance|douyin|snssdk\d*|aweme|tiktok|byteoven)[:/]+[^\s]*')
+HTTP_URL = re.compile(r'https?://[^\s<>"\'\u4e00-\u9fff]+', re.I)
+
+
+def strip_custom_schemes(text):
+    """剔除 bytedance/douyin/snssdk 等自定义协议片段（如 dispatch_message），只保留可安全处理的文本。
+
+    这些协议是字节系 App 内嵌 WebView 的 JSBridge 地址，不是视频链接；
+    在 macOS 上点击或唤起会触发系统弹窗，因此解析前一律剥离，且绝不写回产物。
+    """
+    return CUSTOM_SCHEME.sub(' ', text or '')
+
+
+def extract_douyin_refs(text):
+    """从整段分享文案/口令中安全提取 HTTP(S) 链接与 15+ 位作品数字 ID。"""
+    s = strip_custom_schemes(text)
+    refs = []
+    for m in HTTP_URL.finditer(s):
+        u = m.group(0).rstrip('.,;:!?)]}')
+        if any(h in u for h in ('douyin.com', 'iesdouyin.com')):
+            refs.append(u)
+    for m in re.finditer(r'(?<!\d)(\d{15,})(?!\d)', s):
+        if m.group(1) not in refs:
+            refs.append(m.group(1))
+    return refs
 
 
 def suffix(agent):

@@ -9,6 +9,8 @@
 - **真实视频下载**：分享短链 / 数字 ID 解析播放源，500 KB 分片 + 16 线程断点续传，ffmpeg 完整解码校验，直接落地为可播放 `.mp4`。
 - **逐字稿 / 动画分镜 / 语音风格**：SenseVoice 转写 + 原片内嵌字幕 OCR 去重校对、三帧一组分镜图与描述、语速/音量/基频/停顿量化。
 - **Word 与自动归集**：导读页、动画分镜、语音风格、带时间戳逐字稿，按目标目录已有子文件夹自动归集；智能体后缀由 `--agent` 自动传入（`-workbuddy生成`、`-豆包生成`、`-codex生成` 等），匹配已有文件时忽略大小写以防重复下载。
+- **自动触发、免指令**：`SKILL.md` 的 `description` 覆盖抖音、主播主页、作品清单、拆解状态、下载视频、逐字稿、动画分镜、语音风格、Word 归集、`douyin-open-cli` 等自然语言关键词；用户不需要记住命令或说出技能名，表达意图即自动调用。
+- **macOS 弹窗修复**：解析前由 `common.strip_custom_schemes()` / `extract_douyin_refs()` 与 `fetch.extract_id()` 剔除字节系自定义协议片段，只走标准 HTTPS，避免苹果电脑上「未设定用来打开 URL bytedance[:]//dispatch_message/ 的应用程序」弹窗；支持整段分享口令直接粘贴。
 
 ## 目录结构
 
@@ -53,8 +55,12 @@ python <skill_dir>/scripts/run_one.py --id <作品ID或分享链接> --folder "<
 python <skill_dir>/scripts/catalog.py --folder "<桌面/主播名>" --agent workbuddy
 ```
 
-## 触发示例
+## 自然语言触发示例（无需输入指令）
 
-> 从抖音主播主页分享链接建立作品清单，标注拆解状态，我要下载其中第 1 条，逐字稿、动画分镜、语音风格都拆解出来，整理成 Word 放到桌面的「秋芝2046」里，视频和逐字稿按子文件夹自动归集，后缀加 `-workbuddy生成`，完成后刷新清单。
+> 「这是秋芝2046的主页，帮我列一下哪些还没拆，把第 1 条下载下来，逐字稿、动画分镜、语音风格都拆出来整理成 Word，按原来的文件夹放，完成后刷新清单。」
+
+> 「把这个抖音链接下载下来并拆解成 Word。」
+
+> 「帮我装一下 douyin-open-cli。」
 
 完整流程与参考文档见 [SKILL.md](SKILL.md)、[references/catalog_from_app.md](references/catalog_from_app.md)、[references/naming_and_layout.md](references/naming_and_layout.md)、[references/cli_setup.md](references/cli_setup.md)。

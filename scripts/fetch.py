@@ -3,7 +3,7 @@
 import argparse, concurrent.futures as cf, json, os, re, subprocess as sp, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ensure_layout, safe_title, suffix
+from common import ensure_layout, safe_title, suffix, strip_custom_schemes
 
 UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) '
       'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
@@ -28,16 +28,39 @@ def find_key(o, key):
 
 
 def extract_id(s):
-    s = (s or '').strip()
+    """先从分享文案剥离自定义 URL scheme，再提取作品数字 ID / HTTPS 链接。"""
+    s = strip_custom_schemes(s).strip()
     m = re.search(r'/(?:video|note)/(\d{15,})', s)
     if m:
         return m.group(1)
-    m = re.search(r'(\d{15,})', s)
-    return m.group(1) if m else s
+    m = re.search(r'(?<!\d)(\d{15,})(?!\d)', s)
+    if m:
+        return m.group(1)
+    m = re.search(r'https?://[^\s<>"\'\u4e00-\u9fff]+', s, re.I)
+    if m and any(h in m.group(0) for h in ('douyin.com', 'iesdouyin.com')):
+        return m.group(0).rstrip('.,;:!?)]}')
+    return s
+
+
+def resolve_short_link(url):
+    """仅用 HTTPS 跟随 v.douyin.com 短链重定向，提取数字作品 ID。"""
+    try:
+        r = sp.run(BASE + ['-sIL', '--max-redirs', '8', url], capture_output=True,
+                   text=True, encoding='utf-8', errors='ignore', timeout=40)
+        locs = re.findall(r'(?im)^location:\s*(\S+)', r.stdout or '')
+        for loc in reversed(locs):
+            m = re.search(r'/(?:video|note|share/video)/(\d{15,})', loc)
+            if m:
+                return m.group(1)
+    except Exception:
+        pass
+    return None
 
 
 def resolve(item_id, cache_dir=None):
     item_id = extract_id(item_id)
+    if re.match(r'(?i)^https?://', item_id):
+        item_id = resolve_short_link(item_id) or item_id
     share = f'https://www.iesdouyin.com/share/video/{item_id}/'
     d = {}
     for trial in range(6):
