@@ -64,3 +64,21 @@ python <skill_dir>/scripts/catalog.py --folder "<桌面/主播名>" --agent work
 > 「帮我装一下 douyin-open-cli。」
 
 完整流程与参考文档见 [SKILL.md](SKILL.md)、[references/catalog_from_app.md](references/catalog_from_app.md)、[references/naming_and_layout.md](references/naming_and_layout.md)、[references/cli_setup.md](references/cli_setup.md)。
+
+## 版本管理与回退
+
+每次功能更新只新增版本标签与 Release，**不覆盖、不删除旧版本**；`main` 始终指向最新版本，历史版本可随时回退或下载。
+
+| 版本 | 说明 | 标签 |
+|---|---|---|
+| v0.1 | 初始完整版：主页作品清单与状态标注、真实 mp4 分段下载、逐字稿/动画分镜/语音风格 Word、自动归集与智能体后缀、douyin-open-cli 自动检测安装导入 | `v0.1` |
+| v0.2 | macOS 自定义协议弹窗修复（整段分享口令清洗、只走 HTTPS、短链重定向跟随）+ 关键词自动触发（免指令） | `v0.2` |
+
+回退旧版本：
+
+```bash
+git fetch --tags
+git checkout v0.1          # 或直接在 GitHub 的 Releases 下载对应版本 zip
+```
+
+后续上传规则：在本仓库先提交改动，再递增打 `v0.3`、`v0.4`… 标签并发布对应 Release；保留所有旧标签与 Release，不做 force push。
