@@ -75,6 +75,7 @@ python <skill_dir>/scripts/catalog.py --folder "<桌面/主播名>" --agent work
 | v0.1 | 初始完整版：主页作品清单与状态标注、真实 mp4 分段下载、逐字稿/动画分镜/语音风格 Word、自动归集与智能体后缀、douyin-open-cli 自动检测安装导入 | `v0.1` |
 | v0.2 | macOS 自定义协议弹窗修复（整段分享口令清洗、只走 HTTPS、短链重定向跟随）+ 关键词自动触发（免指令） | `v0.2` |
 | v0.3 | 自然语言跟进、分享短链逐跳检查、按需准备环境、修复清单计数与拆解入口 | `v0.3` |
+| v0.4 | 当前稳定版：在 v0.3 基础上验证并固化 `analyze.run()` 统一拆解入口（修复 `run_one.py` 与 `analyze.py` 参数不匹配、支持各阶段缓存断点续跑），同步本机技能与发布包 | `v0.4` |
 
 回退旧版本：
 
@@ -83,4 +84,4 @@ git fetch --tags
 git checkout v0.1          # 或直接在 GitHub 的 Releases 下载对应版本 zip
 ```
 
-后续上传规则：在本仓库先提交改动，再递增打 `v0.4`、`v0.5`… 标签并发布对应 Release；保留所有旧标签与 Release，不做 force push。
+后续上传规则：在本仓库先提交改动，再递增打更高版本标签并发布对应 Release；保留所有旧标签与 Release，不做 force push。
