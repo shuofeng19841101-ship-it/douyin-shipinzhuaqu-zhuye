@@ -55,8 +55,8 @@ def main():
 
     info = {**rec, 'title': title, 'video_path': str(video), 'source': f'https://www.douyin.com/video/{vid}'}
     json.dump(info, open(cache / f'rec_{vid}.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    analyze.main(video=str(video), work_dir=str(v), title=title, source=info['source'],
-                 model_dir=args.model_dir, threads=args.asr_threads, step=args.step)
+    analyze.run(video=str(video), work_dir=str(v), title=title, source=info['source'],
+                model_dir=args.model_dir, threads=args.asr_threads, step=args.step)
     build_doc.main(v, doc, folder.name)
     write_catalog(folder, args.agent, args.source_json or None, args.match_existing_case)
     print('DONE', vid, title, flush=True)

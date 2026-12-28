@@ -106,6 +106,8 @@ def collect_items(folder, source_json=None):
             items[str(p['id'])] = {'id': str(p['id']), 'title': p.get('title', ''),
                                    'pinned': True, 'type': kind}
         for v in cat.get('videos', []):
+            if str(v['id']) in items:
+                continue
             items[str(v['id'])] = {'id': str(v['id']), 'title': v.get('title', ''),
                                    'pinned': False, 'type': v.get('type', 'video')}
     for i, row in old.items():
@@ -212,6 +214,7 @@ def write_catalog(folder, agent, source_json=None, match_existing_case=False):
             author = json.load(open(source_json, encoding='utf-8')).get('author') or author
         except Exception:
             pass
+    author = BAD_CHARS.sub('_', str(author))
     csv_path = folder / f'{author}_作品清单-{sfx}.csv'
     with open(csv_path, 'w', encoding='utf-8-sig', newline='') as f:
         w = csv.writer(f)
@@ -222,11 +225,13 @@ def write_catalog(folder, agent, source_json=None, match_existing_case=False):
     txt_path = folder / f'{author}_未拆解作品链接-{sfx}.txt'
     with open(txt_path, 'w', encoding='utf-8') as f:
         f.write(f'{author} 未拆解作品链接清单（共 {len(todo)} 条）\n')
-        f.write('复制整段发给 WorkBuddy 即可按同一套规范批量下载与拆解\n\n')
+        f.write('可直接说「把清单里剩下的抖音作品拆解成 Word」\n\n')
         for r in todo:
             f.write(f'{r[0]:02d}  {r[2]}  {r[4]}\n')
 
-    print(f'CATALOG total={len(rows)} done={len(rows)-len(todo)} todo={len(todo)} '
+    skipped = sum(row[5] == '图文(跳过)' for row in rows)
+    done = len(rows) - len(todo) - skipped
+    print(f'CATALOG total={len(rows)} done={done} skipped={skipped} todo={len(todo)} '
           f'csv={csv_path} txt={txt_path}', flush=True)
-    return {'total': len(rows), 'done': len(rows) - len(todo), 'todo': len(todo),
+    return {'total': len(rows), 'done': done, 'skipped': skipped, 'todo': len(todo),
             'csv': str(csv_path), 'txt': str(txt_path)}

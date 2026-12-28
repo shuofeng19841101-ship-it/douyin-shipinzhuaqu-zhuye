@@ -2,15 +2,6 @@
 
 抖音 App 没有「一键导出他人作品清单」的官方按钮。按场景选择以下路径，产出的链接（整段分享文案、`v.douyin.com` 短链、`douyin.com/video/<数字ID>` 均可）交给 `run_one.py` 即可。
 
-## macOS / 苹果电脑：自定义协议弹窗处理
-
-若在 Mac 上看到「未设定用来打开 URL bytedance[:]//dispatch_message/ 的应用程序」：
-
-- 点「**取消**」即可，**不要**点「选取应用程序」去绑定任何 App。这是字节系 App 内嵌 WebView 的 JSBridge 协议，与视频地址无关。
-- 不要在聊天、文档或清单里裸写或点击 bytedance[:]//、douyin[:]//、snssdk*::// 等非 HTTP(S) 协议。
-- 把抖音 App 复制的整段分享文案直接发给智能体即可：`common.strip_custom_schemes()` 会自动剔除这些片段，只保留 HTTPS 链接与数字作品 ID，无需手动清理。
-- Mac 上的作品采集与播放源解析只走 `curl` / Python 的标准 HTTPS 请求，或用 Safari / Chrome 打开抖音网页，避免由字节系客户端 WebView 唤起该协议。
-
 ## A · App 内逐条复制（零门槛）
 
 1. 打开主播主页 → 点进某条作品 → 右下角「分享」→「复制链接」。
@@ -40,7 +31,6 @@ copy(list.join('\n'));
 
 **F12 打不开的常见原因与替代**
 - 笔记本通常需 `Fn + F12`；直接改用 `Ctrl + Shift + I`（开发者工具）或 `Ctrl + Shift + J`（控制台），不受功能键影响。
-- macOS 用 `Command + Option + I`（开发者工具）或 `Command + Option + J`（控制台）；若控制台禁止粘贴，先输入 `allow pasting` 回车再粘贴。
 - 鼠标：网页空白处右键 →「检查」；或浏览器右上角「…」→「更多工具」→「开发者工具」。
 - 确认焦点在网页内容区，而不是聊天输入框；公司/家长控制策略可能禁用开发者工具，换 Chrome/Edge 窗口再试。
 - Chrome 提示 `Don't paste code into the DevTools Console...` 时，先手动输入 `allow pasting` 回车，再重新粘贴脚本。
@@ -49,7 +39,7 @@ copy(list.join('\n'));
 
 ## C · 内置浏览器代操作（用户无需 F12）
 
-有浏览器控制能力时，直接打开 `https://www.douyin.com/user/<sec_uid>`，逐屏读取可见 DOM 中的作品卡片链接与标题。遇到身份验证弹窗时，短信验证码涉及账号安全，必须由用户本人输入，智能体不代填。验证完成后按年份分段滚动收集，并调用 `catalog.py` 生成清单。
+遵循 SKILL.md 第 1 步的链接与外部应用限制，仅在确认能拦截应用跳转时打开解析后的 HTTPS 主页，否则使用已打开页面或导入清单，逐屏读取可见 DOM 中的作品卡片链接与标题。遇到身份验证弹窗时，短信验证码涉及账号安全，必须由用户本人输入，智能体不代填。验证完成后按年份分段滚动收集，并调用 `catalog.py` 生成清单。
 
 ## D · 第三方主页解析工具（最省事，注意安全）
 

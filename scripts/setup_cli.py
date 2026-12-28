@@ -19,8 +19,8 @@ def find_cli():
             if p.is_file():
                 return str(p)
     else:
-        for p in [Path.home() / '.local/bin/douyin-open-cli', '/usr/local/bin/douyin-open-cli']:
-            if p.is_file():
+        for p in [Path.home() / '.local/bin/douyin-open-cli', Path('/opt/homebrew/bin/douyin-open-cli'), Path('/usr/local/bin/douyin-open-cli')]:
+            if p.is_file() and os.access(p, os.X_OK):
                 return str(p)
     return None
 
@@ -50,15 +50,17 @@ def host_skills_dir(agent):
 def import_skill(host_dir, installed_dir):
     src = Path(installed_dir) / 'douyin-open-cli'
     dst = Path(host_dir) / 'douyin-open-cli'
-    if not src.is_dir():
+    if (dst / 'SKILL.md').is_file():
+        return True, f'已在宿主技能目录：{dst}'
+    if dst.exists() or dst.is_symlink():
+        return False, f'目标目录已存在，保留原内容：{dst}'
+    if not (src / 'SKILL.md').is_file():
         return False, f'未找到安装后的技能目录：{src}'
     if src.resolve() == dst.resolve():
         return True, f'已在宿主技能目录：{dst}'
     dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.exists():
-        shutil.rmtree(dst)
     shutil.copytree(src, dst)
-    same = all((src / f).read_bytes() == (dst / f).read_bytes()
+    same = all(f.read_bytes() == (dst / f.relative_to(src)).read_bytes()
                for f in src.rglob('*') if f.is_file())
     return same, f'已导入技能：{dst}（校验一致={same}）'
 
@@ -82,9 +84,9 @@ def run_installer(host_dir, add_to_path, force):
             tmp = Path('/tmp/douyin-open-cli-install.sh')
             sp.run(['curl', '-fsSL', '--max-time', '90', f'{CDN}/install.sh', '-o', str(tmp)], check=True)
             script = tmp
-        cmd = ['bash', str(script), '--skills-dir', str(host_dir)]
+        cmd = ['/bin/sh', str(script), '--skills-dir', str(host_dir)]
         if add_to_path:
-            cmd.append('--add-to-path')
+            print('请将 ~/.local/bin 加入 PATH，当前任务自动使用完整路径。')
         if force:
             cmd.append('--force')
     r = sp.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='ignore')
@@ -118,6 +120,9 @@ def main():
         exe = find_cli()
         result['cli'] = exe
         result['version'] = version(exe) if exe else ''
+        if not exe:
+            print('安装后仍找不到可执行文件，请检查 ~/.local/bin 或 Windows 本地安装目录。')
+            return 1
         print('INSTALL OK', exe, result['version'], flush=True)
 
     ok, msg = import_skill(host_dir, Path.home() / '.agents/skills')

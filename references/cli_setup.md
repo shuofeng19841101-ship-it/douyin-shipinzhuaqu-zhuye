@@ -8,20 +8,22 @@
 - Windows：`assets/install.ps1`（本机可信副本，亦可从 CDN 重新拉取 `install.ps1`），默认安装二进制到 `%LOCALAPPDATA%\douyin-open-cli\bin`，技能到 `%USERPROFILE%\.agents\skills\douyin-open-cli`。
 - macOS/Linux：`assets/install.sh`，默认安装到 `~/.local/bin` 与 `~/.agents/skills/douyin-open-cli`。
 - 版本接口：`https://open.douyin.com/api/douyin/v1/cli/version/`
-- `--add-to-path` 可选更新用户级 PATH；不改系统 PATH、不需要管理员权限。
+- Windows 安装时可用 `--add-to-path`。macOS/Linux 自动检测 ~/.local/bin、/opt/homebrew/bin、/usr/local/bin，使用脚本输出的完整路径，无需修改 shell 配置。
 
-**导入到当前宿主技能目录**：安装器默认写入 `.agents/skills`（Codex 约定）。若当前宿主是 WorkBuddy，把 `<安装技能目录>/douyin-open-cli` 整个复制到 `~/.workbuddy/skills/douyin-open-cli`；Codex 则复制到 `~/.codex/skills/` 或 `$CODEX_HOME/skills/`。复制后逐文件校验一致，新会话技能栏即可调用。登录态与二进制共用同一份，不受复制影响。
+脚本通过安装参数直接指定宿主技能目录。若 CLI 已安装但宿主缺少配套技能，尝试从 ~/.agents/skills 导入，保留已有目录。
 
-**授权**：运行 `douyin-open-cli auth status`。未登录时按 `douyin-open-cli` 技能说明执行 `auth login`（Agent 场景 `auth login --begin` + `--complete` 并在同一条消息中嵌入二维码图片），由用户扫码/输入验证码，智能体不得代填。**macOS 注意**：只使用二维码或 HTTPS 回调，绝不打开 bytedance[:]//、douyin[:]// 等自定义协议深链，避免系统弹「未设定用来打开 URL 的应用程序」；他人主页采集与下载不依赖 CLI 登录态，可跳过授权。
+**授权**：运行 `douyin-open-cli auth status`。未登录时按 `douyin-open-cli` 技能说明执行 `auth login`（Agent 场景 `auth login --begin` + `--complete` 并在同一条消息中嵌入二维码图片），由用户扫码/输入验证码，智能体不得代填。
 
 **能力边界**：开放平台接口只覆盖登录账号自己的作品（`video list`）、作品文本（`video text`）、收藏（`user favorites`）；不能枚举他人主页作品。本技能的主页清单采集与播放源解析走网页端，不依赖 CLI 的开放平台权限。
 
 ## 2. Python 依赖
 
-首次使用安装一次：
+仅在需要视频拆解时安装。macOS/Linux 优先复用已有环境；如需新建，在终端执行以下命令，并在后续步骤始终使用同一个虚拟环境的解释器。Windows 可用 python -m venv 创建环境并使用 Scripts/python.exe。
 
 ```bash
-python -m pip install sherpa-onnx python-docx imageio-ffmpeg rapidocr-onnxruntime numpy pillow
+VENV="$HOME/.venvs/douyin-zhuye"
+python3 -m venv "$VENV"
+"$VENV/bin/python" -m pip install sherpa-onnx python-docx imageio-ffmpeg rapidocr-onnxruntime numpy pillow
 ```
 
 - `sherpa-onnx`：SenseVoice 中文语音识别
@@ -46,4 +48,3 @@ python -m pip install sherpa-onnx python-docx imageio-ffmpeg rapidocr-onnxruntim
 | 下载大量 `code 000` | 源站限流，降低并发线程数或改单进程续传，已下载分片保留 |
 | Word 生成报错缺图 | 检查 `.workbuddy_cache/<ID>/shots/` 帧数是否与 meta 中的时间索引匹配 |
 | 视频目录出现 `.miora` | 预览面板生成的媒体索引文件，移到 `.workbuddy_cache/`，交付时不要展示 `.mp4` |
-| macOS 弹「未设定用来打开 URL bytedance[:]//dispatch_message/」 | 点「取消」不绑定 App；不要打开任何自定义协议，把纯数字 ID 或 `https://v.douyin.com/...` 短链发给智能体，脚本会自动清洗分享文案 |

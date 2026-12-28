@@ -285,6 +285,22 @@ def build_meta(v, title, source, voice, step):
     return meta
 
 
+def run(video, work_dir, title, source='', model_dir=None, threads=4, step=0):
+    """供 run_one.py 直接调用的拆解入口；与命令行 main() 共用同一流程。"""
+    v = Path(work_dir)
+    v.mkdir(parents=True, exist_ok=True)
+    prepare(video, v)
+    model = find_model(model_dir)
+    asr(v, model, threads)
+    ocr_subs(v)
+    frame_ocr(v, step or (30 if len(os.listdir(v / 'shots')) >= 900 else 20))
+    voice_data = voice(v)
+    step = step or (30 if voice_data['duration'] >= 900 else 20)
+    build_meta(v, title, source, voice_data, step)
+    print('ANALYZE DONE', v, flush=True)
+    return v
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--video', required=True)
@@ -295,17 +311,8 @@ def main():
     ap.add_argument('--threads', type=int, default=4)
     ap.add_argument('--step', type=int, default=0, help='分镜步长秒；0 自动（>=15分钟 30，否则 20）')
     args = ap.parse_args()
-    v = Path(args.work_dir)
-    v.mkdir(parents=True, exist_ok=True)
-    prepare(args.video, v)
-    model = find_model(args.model_dir)
-    asr(v, model, args.threads)
-    ocr_subs(v)
-    frame_ocr(v, args.step or (30 if len(os.listdir(v / 'shots')) >= 900 else 20))
-    voice_data = voice(v)
-    step = args.step or (30 if voice_data['duration'] >= 900 else 20)
-    build_meta(v, args.title, args.source, voice_data, step)
-    print('ANALYZE DONE', v, flush=True)
+    run(args.video, args.work_dir, args.title, args.source,
+        args.model_dir, args.threads, args.step)
 
 
 if __name__ == '__main__':
